@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duelo de Filas · Triángulos oblicuángulos</title>
+<style>
+:root{--azul:#12355B;--cel:#1971C2;--verde:#2B8A3E;--rojo:#C92A2A;--oro:#F2B705;--tinta:#17202A;--suave:#F1F6FC;--borde:#CFE0F2}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:var(--tinta);background:linear-gradient(180deg,#0B2340,#1C6EA4 60%,#BFE3F5) fixed;font-size:17px;line-height:1.5}
+main{max-width:780px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 12px 30px #0004;margin-bottom:16px}
+h1{margin:0;color:var(--azul);font-size:clamp(26px,6vw,38px);text-align:center}
+h2{color:var(--azul);margin:4px 0 12px;font-size:23px}
+h3{color:var(--cel);margin:16px 0 6px}
+.c{text-align:center}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 20px;font-weight:700;background:var(--cel);color:#fff}
+button:hover:not(:disabled){filter:brightness(1.08)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+button.sec{background:#E7F1FD;color:var(--azul)}
+button.go{background:var(--verde);font-size:20px;padding:14px 34px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+input{font:inherit;padding:12px;border:2px solid #9DB4CC;border-radius:12px;width:min(340px,100%);text-align:center}
+.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#fff;font-weight:700;margin-bottom:8px}
+.barra{height:10px;background:#ffffff40;border-radius:999px;overflow:hidden;margin-bottom:10px}
+.barra>i{display:block;height:100%;background:var(--oro);width:0;transition:width .4s}
+.puntos{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:12px}
+.puntos i{width:16px;height:16px;border-radius:50%;background:#fff5;border:2px solid #fff}
+.puntos i.ok{background:#40C057}.puntos i.no{background:#FA5252}.puntos i.act{background:var(--oro)}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tag{font-size:13px;font-weight:700;padding:3px 11px;border-radius:999px;background:#E7F1FD;color:var(--azul)}
+.tag.tf{background:#DDF4E1;color:#1B6B2D}.tag.ti{background:#FFF0C2;color:#7A5900}
+.preg{font-size:19px;margin-bottom:14px}
+.fig{text-align:center;margin:0 0 14px}.fig svg{max-width:100%;height:auto}.fig small{display:block;color:#5b6478;font-size:13px}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.op{background:var(--suave);color:var(--tinta);border:3px solid var(--borde);text-align:left;font-weight:400;display:flex;align-items:center;gap:12px;min-height:64px}
+.op b{background:var(--azul);color:#fff;border-radius:8px;min-width:30px;height:30px;display:grid;place-items:center}
+.op.ok{background:#DDF4E1;border-color:var(--verde)}.op.no{background:#FDE2E2;border-color:var(--rojo)}
+.op:disabled{cursor:default}
+.caja{border-radius:14px;padding:12px 16px;margin-top:14px;background:#FFF4D6;border-left:6px solid var(--oro)}
+.caja.ok{background:#DDF4E1;border-color:var(--verde)}.caja.no{background:#FDE2E2;border-color:var(--rojo)}
+.m{font-family:Cambria,"Cambria Math","DejaVu Serif",Georgia,serif;white-space:nowrap}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 3px;line-height:1.3}
+.fr>span:first-child{border-bottom:1.5px solid currentColor;padding:0 4px}.fr>span:last-child{padding:0 4px}
+.f{display:block;overflow-x:auto;text-align:center;padding:6px 0;font-size:19px}
+.rev{border:2px solid var(--borde);border-radius:14px;padding:12px 16px;margin-top:12px;overflow-x:auto}
+.rev.ok{border-left:8px solid var(--verde)}.rev.no{border-left:8px solid var(--rojo)}
+.nota{font-size:52px;font-weight:800;color:var(--verde);line-height:1.1}
+.nota small{display:block;font-size:17px;font-weight:600;color:var(--azul)}
+table{width:100%;border-collapse:collapse}td,th{border:1px solid #9DB4CC;padding:7px 9px;text-align:left;vertical-align:top}th{background:#DCE9F6}
+ol,ul{padding-left:22px}li{margin:4px 0}
+@media(max-width:600px){.ops{grid-template-columns:1fr}.card{padding:16px}.m{white-space:normal}}
+@media(prefers-reduced-motion:reduce){.barra>i{transition:none}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"><noscript>Activa JavaScript para jugar.</noscript></main>
+<script>
+const F=(n,d)=>`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const M=s=>`<span class="m">${s}</span>`;
+const E=s=>`<span class="f m">${s}</span>`;
+
+/* ---------- Figuras (no a escala) ---------- */
+function tri(L){
+ const t=(x,y,s,v)=>s?`<text x="${x}" y="${y}" text-anchor="middle" font-size="${v?15:14}" font-weight="${v?700:600}" fill="${v?'currentColor':'#1971C2'}">${s}</text>`:'';
+ return `<svg viewBox="0 0 370 215" width="330" role="img" aria-label="Triángulo ABC">
+ <polygon points="40,170 190,30 330,170" fill="rgba(25,113,194,.08)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+ ${t(24,188,'A',1)}${t(190,20,'B',1)}${t(348,188,'C',1)}
+ ${t(80,160,L.A)}${t(190,64,L.B)}${t(290,160,L.C)}
+ ${t(283,92,L.a)}${t(185,194,L.b)}${t(95,92,L.c)}
+ </svg><small>Figura no a escala</small>`;
+}
+const POSTE=`<svg viewBox="0 0 370 215" width="330" role="img" aria-label="Poste inclinado con su sombra">
+ <line x1="10" y1="170" x2="360" y2="170" stroke="currentColor" stroke-width="2"/>
+ <line x1="110" y1="170" x2="110" y2="40" stroke="#8a94a6" stroke-width="1.5" stroke-dasharray="5 4"/>
+ <line x1="110" y1="170" x2="141" y2="54" stroke="#C92A2A" stroke-width="5" stroke-linecap="round"/>
+ <line x1="141" y1="54" x2="208" y2="170" stroke="#F2B705" stroke-width="2.5" stroke-dasharray="6 4"/>
+ <line x1="110" y1="170" x2="208" y2="170" stroke="#1971C2" stroke-width="5"/>
+ <text x="40" y="38" font-size="28">☀️</text>
+ <text x="100" y="85" text-anchor="end" font-size="14" font-weight="700" fill="#C92A2A">poste: x</text>
+ <text x="159" y="188" text-anchor="middle" font-size="14" font-weight="700" fill="#1971C2">sombra: 6 m</text>
+ <text x="104" y="152" text-anchor="end" font-size="13" font-weight="700" fill="currentColor">15°</text>
+ <text x="238" y="162" font-size="13" font-weight="700" fill="currentColor">60°</text>
+ <text x="110" y="188" text-anchor="middle" font-size="14" font-weight="700">P</text>
+ <text x="150" y="50" font-size="14" font-weight="700">T</text>
+ <text x="214" y="188" font-size="14" font-weight="700">S</text>
+ </svg><small>Figura no a escala. P = base del poste, T = punta, S = fin de la sombra.</small>`;
+
+/* La primera opción (índice 0) es siempre la correcta; el juego las mezcla. */
+const BANCO=[
+{n:1,nivel:'F',tema:'Teorema de cosenos',
+ q:`Dos lados de un triángulo miden 5 y 8, y el ángulo comprendido entre ellos mide 60°. Calcula la longitud del tercer lado.`,
+ fig:tri({A:'60°',b:'8',c:'5',a:'x'}),
+ o:['7','3','6','√89','√129'],
+ p:'Tienes dos lados y el ángulo que forman: teorema de cosenos. Ojo: Pitágoras solo vale con 90°.',
+ s:`${E('x² = 5² + 8² − 2(5)(8)cos 60° = 89 − 40 = 49')}Entonces ${M('x = 7')}.`},
+{n:2,nivel:'F',tema:'Teorema de tangentes',
+ q:`En un triángulo ABC, ${M('a = 7')} y ${M('b = 3')}. Calcula ${M(F('tan[(A − B)/2]','tan[(A + B)/2]'))}.`,
+ o:[F(2,5),F(3,7),F(4,7),F(5,2),F(7,3)],
+ p:'Por el teorema de tangentes, esa razón de tangentes es igual a una razón de lados.',
+ s:`${E(`${F('tan[(A − B)/2]','tan[(A + B)/2]')} = ${F('a − b','a + b')} = ${F('7 − 3','7 + 3')} = ${F(4,10)} = ${F(2,5)}`)}`},
+{n:3,nivel:'F',tema:'Teorema de senos',
+ q:`En un triángulo ABC, ${M('A = 30°')}, ${M('B = 45°')} y ${M('a = 4')}. Calcula b.`,
+ fig:tri({A:'30°',B:'45°',a:'4',b:'x'}),
+ o:['4√2','2√2','4','4√3','8'],
+ p:'Tienes un lado y su ángulo opuesto: teorema de senos. sen 30° = 1/2 y sen 45° = √2/2.',
+ s:`${E(`${F('a','sen A')} = ${F('b','sen B')} → ${F(4,'sen 30°')} = ${F('b','sen 45°')}`)}${E(`b = ${F('4 · (√2/2)','1/2')} = 4√2`)}`},
+{n:4,nivel:'F',tema:'Teorema de proyecciones',
+ q:`En un triángulo ABC se sabe que ${M('a·cos B = 4')} y ${M('b·cos A = 5')}. Calcula el lado c.`,
+ o:['9','1','10','20','√41'],
+ p:'¿Qué lado se forma al sumar esas dos proyecciones?',
+ s:`${E('c = a·cos B + b·cos A = 4 + 5 = 9')}`},
+{n:5,nivel:'F',tema:'Circunradio',
+ q:`En un triángulo ABC, ${M('a = 6')} y ${M('A = 30°')}. Calcula la medida del circunradio R.`,
+ o:['6','3','4','3√3','6√3'],
+ p:'En todo triángulo a = 2R·sen A. Recuerda que sen 30° = 1/2.',
+ s:`${E('6 = 2R · sen 30° = 2R · (1/2) = R')}Entonces ${M('R = 6')}.`},
+{n:6,nivel:'F',tema:'Teorema de tangentes',
+ q:`En un triángulo ABC, ${M('a = 3b')} y ${M('C = 90°')}. Calcula ${M('tan[(A − B)/2]')}.`,
+ o:[F(1,2),F(1,4),F(1,3),'1','2'],
+ p:'Atajo: tan[(A − B)/2] = (a − b)/(a + b) · cot(C/2). Además cot 45° = 1.',
+ s:`${E(`tan[(A − B)/2] = ${F('3b − b','3b + b')} · cot 45° = ${F('2b','4b')} · 1 = ${F(1,2)}`)}`},
+{n:7,nivel:'F',tema:'Teorema de cosenos',
+ q:`Los lados de un triángulo miden 5, 7 y 8. Calcula la medida del ángulo opuesto al lado que mide 7.`,
+ fig:tri({A:'θ',a:'7',b:'5',c:'8'}),
+ o:['60°','45°','75°','90°','120°'],
+ p:'Con los tres lados usa cosenos: cos θ = (5² + 8² − 7²) / (2·5·8).',
+ s:`${E(`cos θ = ${F('25 + 64 − 49','2 · 5 · 8')} = ${F(40,80)} = ${F(1,2)}`)}Por lo tanto ${M('θ = 60°')}.`},
+{n:8,nivel:'F',tema:'Teorema de proyecciones',
+ q:`En un triángulo ABC, simplifica ${M('E = '+F('b − c·cos A','cos C'))}.`,
+ o:['a','1','b','c','b + c'],
+ p:'Escribe b con el teorema de las proyecciones: b = a·cos C + c·cos A.',
+ s:`Como ${M('b = a·cos C + c·cos A')}, entonces ${M('b − c·cos A = a·cos C')}.${E(`E = ${F('a·cos C','cos C')} = a`)}`},
+{n:11,nivel:'F',tema:'Teorema de cosenos',
+ q:`Los lados de un triángulo miden 3, 5 y 7. Calcula la medida de su mayor ángulo.`,
+ fig:tri({A:'θ',a:'7',b:'5',c:'3'}),
+ o:['120°','60°','90°','135°','150°'],
+ p:'El mayor ángulo está opuesto al lado mayor (7). Aplica cosenos con ese lado.',
+ s:`${E(`cos θ = ${F('3² + 5² − 7²','2 · 3 · 5')} = ${F('−15',30)} = −${F(1,2)}`)}Coseno negativo: ángulo obtuso. ${M('θ = 120°')}.`},
+{n:12,nivel:'F',tema:'Teorema de tangentes',
+ q:`Como en todo triángulo ABC se cumple ${M('A + B + C = 180°')}, reduce ${M('tan[(A + B)/2]')}.`,
+ o:['cot(C/2)','tan(C/2)','cot C','−cot(C/2)','tan C'],
+ p:'A + B = 180° − C. Luego usa tan(90° − x) = cot x.',
+ s:`${E('tan[(A + B)/2] = tan(90° − C/2) = cot(C/2)')}`},
+{n:13,nivel:'F',tema:'Teorema de tangentes',
+ q:`En un triángulo ABC, ${M('a = 5')}, ${M('b = 3')} y ${M('C = 60°')}. Calcula ${M('tan[(A − B)/2]')}.`,
+ o:[F('√3',4),F('√3',12),F(1,4),F('√3',2),'4√3'],
+ p:'En el atajo de tangentes va cot 30° = √3.',
+ s:`${E(`tan[(A − B)/2] = ${F('5 − 3','5 + 3')} · cot 30° = ${F(1,4)} · √3 = ${F('√3',4)}`)}`},
+{n:9,nivel:'I',tema:'Teorema de cosenos',
+ q:`En un triángulo ABC se cumple ${M('(a + b)² − c² = 3ab')}. Calcula la medida del ángulo C.`,
+ o:['60°','30°','45°','90°','120°'],
+ p:'Desarrolla (a + b)² y compara con a² + b² − c² = 2ab·cos C.',
+ s:`Al desarrollar: ${M('a² + b² − c² + 2ab = 3ab')}, entonces ${M('a² + b² − c² = ab')}.${E('Como a² + b² − c² = 2ab·cos C → cos C = 1/2')}Por lo tanto ${M('C = 60°')}.`},
+{n:10,nivel:'I',tema:'Teorema de tangentes',
+ q:`En un triángulo ABC, ${M('a = 2b')} y ${M('C = 60°')}. Calcula la medida del ángulo A.`,
+ o:['90°','30°','60°','75°','120°'],
+ p:'Halla A − B con el atajo de tangentes y recuerda que A + B = 120°.',
+ s:`${E(`tan[(A − B)/2] = ${F('2b − b','2b + b')} · cot 30° = ${F(1,3)} · √3 = ${F('√3',3)}`)}Entonces ${M('(A − B)/2 = 30°')}, o sea ${M('A − B = 60°')}.${E('A + B = 120° y A − B = 60° → A = 90°')}`},
+{n:14,nivel:'I',tema:'Teorema de senos · Problema',
+ q:`El Sol tiene 60° de elevación. Un poste inclinado 15° respecto de la vertical, en sentido contrario al Sol (hacia su sombra), proyecta una sombra de 6 m en un terreno horizontal. ¿Cuánto mide el poste?`,
+ fig:POSTE,
+ o:['3√6 m','2√5 m','3√3 m','2√6 m','6√2 m'],
+ p:'Mira el triángulo P-T-S: halla sus tres ángulos y aplica el teorema de senos.',
+ s:`En el triángulo: 60° en S, 75° en P (90° − 15°) y 45° en T (180° − 60° − 75°).${E(`${F('x','sen 60°')} = ${F(6,'sen 45°')}`)}${E(`x = ${F('6 · (√3/2)','√2/2')} = 3√6 m`)}`},
+{n:15,nivel:'I',tema:'Teorema de proyecciones · Reto',
+ q:`En un triángulo de lados ${M('a = 5, b = 6, c = 7')}, calcula<span class="f m">M = (b + c)·cos A + (a + c)·cos B + (a + b)·cos C</span>`,
+ o:['18','9','12','36','210'],
+ p:'Distribuye y agrupa las proyecciones de dos en dos. ¡No calcules cosenos!',
+ s:`Al agrupar: ${M('(b·cos C + c·cos B) + (a·cos C + c·cos A) + (a·cos B + b·cos A)')}, que es ${M('a + b + c = 5 + 6 + 7 = 18')}.`}
+];
+const TOTAL=BANCO.length;
+
+const app=document.getElementById('app');
+let nombre='',J=null;
+const mezclar=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const leer=()=>{try{return +localStorage.getItem('duelofilas')||0}catch(e){return 0}};
+const guardar=v=>{try{localStorage.setItem('duelofilas',v)}catch(e){}};
+function ver(html){app.innerHTML=html;window.scrollTo(0,0)}
+function on(id,fn){document.getElementById(id).onclick=fn}
+const L5='ABCDE';
+
+function inicio(){
+ J=null;const r=leer();
+ ver(`<div class="card c">
+ <div style="font-size:60px">📐</div><h1>Duelo de Filas</h1>
+ <p><b>Triángulos oblicuángulos</b> · Senos, cosenos, tangentes y proyecciones · 4.º de secundaria</p>
+ <p>Resuelve las <b>${TOTAL} preguntas</b> del examen. Primero las fáciles y al final las intermedias. Puedes jugar <b>las veces que quieras</b>: las preguntas y las alternativas cambian de orden.</p>
+ <p><b>Antes de marcar, resuelve en tu cuaderno.</b> Tienes 5 alternativas (A–E) y al final verás todas las respuestas con su solución.</p>
+ <input id="nom" maxlength="30" placeholder="Nombre o equipo (opcional)" value="${esc(nombre)}" aria-label="Tu nombre o equipo">
+ <div class="row"><button class="go" id="jugar">¡Empezar!</button></div>
+ <div class="row"><button class="sec" id="din">👥 Dinámica: Duelo de Filas</button><button class="sec" id="rep">📘 Repasar fórmulas</button></div>
+ ${r?`<p>🏆 Tu mejor puntaje en este equipo: <b>${r}</b></p>`:''}</div>`);
+ const i=document.getElementById('nom');i.oninput=()=>nombre=i.value;
+ i.onkeydown=e=>{if(e.key==='Enter')empezar()};
+ on('jugar',empezar);on('din',dinamica);on('rep',repaso);
+}
+
+function repaso(){
+ ver(`<div class="card"><h2>📘 Repaso rápido</h2>
+ <h3>Teorema de senos</h3>${E(`${F('a','sen A')} = ${F('b','sen B')} = ${F('c','sen C')} = 2R`)}
+ <p>Úsalo cuando conoces un lado y su ángulo opuesto.</p>
+ <h3>Teorema de cosenos</h3>${E('a² = b² + c² − 2bc·cos A')}
+ <p>Úsalo con 2 lados y el ángulo entre ellos, o con los 3 lados.</p>
+ <h3>Teorema de tangentes</h3>${E(`${F('a − b','a + b')} = ${F('tan[(A − B)/2]','tan[(A + B)/2]')}`)}
+ <b>Atajo:</b>${E(`tan[(A − B)/2] = ${F('a − b','a + b')} · cot(C/2)`)}
+ <h3>Teorema de las proyecciones</h3>${E('a = b·cos C + c·cos B')}${E('b = a·cos C + c·cos A')}${E('c = a·cos B + b·cos A')}
+ <h3>Te ayudará</h3>${E('A + B + C = 180°')}${E('tan(90° − x) = cot x')}
+ <p>sen 30° = 1/2 · sen 45° = √2/2 · sen 60° = √3/2 · cot 30° = √3 · cot 45° = 1</p>
+ <div class="row"><button id="v">Volver</button></div></div>`);on('v',inicio);
+}
+
+function dinamica(){
+ ver(`<div class="card"><h2>👥 Dinámica: «Duelo de Filas A y B»</h2>
+ <p><b>¡Atención, detectives de triángulos!</b> La clase se divide en dos bandos: <b>Fila A</b> contra <b>Fila B</b>. Gana la fila que junte más puntos. Solo suman los que razonan, no los que adivinan.</p>
+ <h3>1. Formen equipos de 4 dentro de su fila</h3>
+ <table><tr><th>Rol</th><th>¿Qué hago?</th></tr>
+ <tr><td>📖 Lector</td><td>Leo la pregunta en voz alta y marco los datos.</td></tr>
+ <tr><td>🧭 Estratega</td><td>Digo qué teorema usamos (senos, cosenos, tangentes o proyecciones) y por qué.</td></tr>
+ <tr><td>🧮 Calculista</td><td>Escribo la solución paso a paso en la hoja.</td></tr>
+ <tr><td>🔎 Verificador</td><td>Reviso las cuentas y presento la respuesta al curso.</td></tr></table>
+ <p>En cada pregunta, <b>los roles rotan</b> un lugar.</p>
+ <h3>2. Ronda 1 · Calentamiento (10 min)</h3>
+ <ol><li>Cada alumno juega el juego una vez, solo, para recordar las fórmulas.</li>
+ <li>Anota en tu cuaderno cuántas acertaste. No se suma a la fila.</li></ol>
+ <h3>3. Ronda 2 · El duelo con las hojas del examen (15 min)</h3>
+ <ol><li>El profesor muestra una pregunta del examen. Cada equipo la resuelve en su hoja en <b>2 minutos</b>.</li>
+ <li>A la cuenta de tres, todos levantan <b>una tarjeta con la letra</b> (A, B, C, D o E).</li>
+ <li>Respuesta correcta: <b>2 puntos</b> para la fila.</li>
+ <li>Si el Estratega explica bien qué teorema usaron y por qué: <b>+1 punto</b>.</li>
+ <li>Si fallan, la otra fila puede <b>robar</b> la pregunta y explicar el error: <b>+1 punto</b>.</li>
+ <li>Las <b>preguntas intermedias</b> (las últimas) valen el doble.</li></ol>
+ <h3>4. Ronda 3 · Revancha con este juego (10 min)</h3>
+ <ol><li>Cada equipo usa un celular o una computadora y escribe el nombre del equipo.</li>
+ <li>Cuando el profesor diga «¡Ya!», todos pulsan <b>Empezar</b>.</li>
+ <li>Antes de marcar, los 4 deben estar de acuerdo. El Lector cambia en cada pregunta.</li>
+ <li>Pedir pista da menos puntos. Al final, cada equipo suma su puntaje a su fila.</li></ol>
+ <h3>5. Cierre (5 min)</h3>
+ <p>Revisen la pantalla final con las respuestas. Cada equipo elige <b>la pregunta que más le costó</b> y la explica en 30 segundos.</p>
+ <p><b>Tiempo total:</b> unos 40 minutos. <b>Material:</b> hojas del examen, cuaderno, 5 tarjetas con las letras A–E por equipo y un celular o computadora por equipo.</p>
+ <div class="row"><button id="v">Volver</button><button class="go" id="j">¡Empezar!</button></div></div>`);
+ on('v',inicio);on('j',empezar);
+}
+
+function empezar(){
+ const f=mezclar(BANCO.filter(x=>x.nivel==='F')),i=mezclar(BANCO.filter(x=>x.nivel==='I'));
+ J={i:0,pts:0,racha:0,res:[],q:[...f,...i].map(x=>({...x,ops:mezclar(x.o.map((t,k)=>({t,ok:k===0})))}))};
+ pregunta();
+}
+const ok=()=>J.res.filter(r=>r.ok).length;
+function cabecera(){
+ return `<div class="hud"><span>Pregunta ${J.i+1} de ${J.q.length}</span><span id="pts">⭐ ${J.pts} puntos</span><span id="racha">🔥 Racha: ${J.racha}</span></div>
+ <div class="barra"><i style="width:${J.i/J.q.length*100}%"></i></div>
+ <div class="puntos">${J.q.map((_,k)=>`<i class="${J.res[k]?(J.res[k].ok?'ok':'no'):k===J.i?'act':''}"></i>`).join('')}</div>`;
+}
+function pregunta(){
+ const x=J.q[J.i];J.pista=false;J.hecho=false;
+ ver(`${cabecera()}<div class="card"><div class="tags"><span class="tag ${x.nivel==='F'?'tf':'ti'}">${x.nivel==='F'?'Fácil':'Intermedio'}</span><span class="tag">${x.tema}</span></div>
+ <div class="preg">${x.q}</div>${x.fig?`<div class="fig">${x.fig}</div>`:''}
+ <div class="ops">${x.ops.map((o,k)=>`<button class="op" data-k="${k}"><b>${L5[k]}</b><span class="m">${o.t}</span></button>`).join('')}</div>
+ <div id="fb"></div>
+ <div class="row"><button class="sec" id="ayuda">💡 Pista</button><button class="sec" id="salir">Salir</button></div></div>`);
+ app.querySelectorAll('.op').forEach(b=>b.onclick=()=>responder(+b.dataset.k));
+ on('ayuda',()=>{if(J.hecho)return;J.pista=true;document.getElementById('fb').innerHTML=`<div class="caja">💡 ${x.p}</div>`});
+ on('salir',inicio);
+}
+function responder(k){
+ if(J.hecho)return;J.hecho=true;
+ const x=J.q[J.i],bien=x.ops[k].ok;let g=0;
+ if(bien){J.racha++;g=(J.pista?60:100)+(J.racha>=3?20:0)+(x.nivel==='I'?50:0);J.pts+=g}else J.racha=0;
+ J.res[J.i]={ok:bien,sel:x.ops[k].t};
+ app.querySelectorAll('.op').forEach((b,n)=>{b.disabled=true;if(x.ops[n].ok)b.classList.add('ok');else if(n===k)b.classList.add('no')});
+ document.getElementById('pts').textContent=`⭐ ${J.pts} puntos`;
+ document.getElementById('racha').textContent=`🔥 Racha: ${J.racha}`;
+ app.querySelectorAll('.puntos i')[J.i].className=bien?'ok':'no';
+ document.getElementById('ayuda').remove();
+ const ult=J.i===J.q.length-1;
+ document.getElementById('fb').innerHTML=`<div class="caja ${bien?'ok':'no'}"><b>${bien?`✅ ¡Correcto! +${g} puntos`:'❌ Casi. Revisa cómo se resuelve:'}</b><br>${x.s}</div>
+ <div class="row"><button class="go" id="sig">${ult?'Ver resultados':'Siguiente ➜'}</button></div>`;
+ on('sig',()=>{if(ult)final();else{J.i++;pregunta()}});
+ document.getElementById('sig').focus({preventScroll:true});
+}
+function final(){
+ const n=ok(),vig=Math.round(n*20/TOTAL);if(J.pts>leer())guardar(J.pts);
+ const [ic,t]=n===TOTAL?['🏆','¡Detective experto! Examen perfecto.']:n>=TOTAL*0.8?['🥇','¡Muy bien! Estás casi listo para el examen.']:n>=TOTAL*0.5?['🥈','Buen avance. Revisa las soluciones y vuelve a jugar.']:['🔧','Repasa las fórmulas y juega otra vez: ¡tú puedes!'];
+ const res=J.res;
+ ver(`<div class="card c"><div style="font-size:60px">${ic}</div><h2>${nombre.trim()?esc(nombre.trim())+', ':''}${t}</h2>
+ <div class="nota">${n} / ${TOTAL}<small>Equivale a ${vig} en escala vigesimal</small></div><p><b>${J.pts}</b> puntos</p>
+ <div class="row"><button class="go" id="otra">🔁 Jugar otra vez</button><button class="sec" id="ini">Inicio</button></div></div>
+ <div class="card"><h2>📋 Respuestas y soluciones</h2>
+ ${J.q.map((x,k)=>`<div class="rev ${res[k].ok?'ok':'no'}"><b>Pregunta ${k+1} ${res[k].ok?'✅':'❌'} · ${x.nivel==='F'?'Fácil':'Intermedio'}</b><div>${x.q}</div>${x.fig?`<div class="fig">${x.fig}</div>`:''}
+ <p>Tu respuesta: <span class="m">${res[k].sel}</span><br>Respuesta correcta: <b class="m">${L5[x.ops.findIndex(o=>o.ok)]}) ${x.ops.find(o=>o.ok).t}</b></p><div><b>Solución:</b> ${x.s}</div></div>`).join('')}
+ <div class="row"><button class="go" id="otra2">🔁 Jugar otra vez</button></div></div>`);
+ on('otra',empezar);on('otra2',empezar);on('ini',inicio);
+}
+document.addEventListener('keydown',e=>{
+ if(!J||J.hecho||e.ctrlKey||e.metaKey||e.altKey||e.target.tagName==='INPUT')return;
+ const k='abcde'.indexOf(e.key.toLowerCase()),m='12345'.indexOf(e.key);
+ const n=k>=0?k:m;if(n>=0&&app.querySelector('.op'))responder(n);
+});
+inicio();
+</script>
+</body>
+</html>
